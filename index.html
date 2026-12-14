@@ -1226,7 +1226,9 @@ body.watching .cloud { animation-play-state: paused; }
 .scrap-end { font-family: var(--f-note); font-weight: 700; font-size: clamp(25px, 6.6vw, 30px); line-height: 1.28; }
 
 /* ---------- the note: "A little secret" opens over the ending, as a full page of its own ---------- */
-.note-open { gap: 9px; margin-top: 2px; padding: 8px 22px 8px 16px; background: var(--paper); box-shadow: 0 8px 14px -10px rgba(var(--shade), .55); }
+.note-open { gap: 9px; margin-top: 4px; padding: 10px 22px 10px 16px; background: linear-gradient(135deg, var(--paper), #FCEAF0); border: 2px solid var(--rose); box-shadow: 0 8px 14px -10px rgba(var(--shade), .55); animation: noteInvite 2.4s ease-in-out 1.1s 3; }
+@keyframes noteInvite { 0%, 100% { transform: translateY(0); box-shadow: 0 8px 14px -10px rgba(var(--shade), .55); } 50% { transform: translateY(-2px); box-shadow: 0 9px 22px -7px rgba(217, 140, 166, .42), 0 0 0 4px rgba(217, 140, 166, .12); } }
+@media (prefers-reduced-motion: reduce) { .note-open { animation: none !important; } }
 .note-open[hidden] { display: none; }
 .note-open svg { width: 24px; height: 24px; flex: none; overflow: visible; }
 .note-open .n-heart { fill: var(--rose); }
@@ -1451,11 +1453,11 @@ body.modal.sview-on .snd { z-index: 40; pointer-events: auto; }
           <p class="script sign" data-from></p>
         </div>
         <div class="finish" id="finish" hidden>
-          <p class="label">The end of this little collection</p>
-          <h2 class="script title" id="finTitle">That's all for now.</h2>
+          <p class="label">One last thing before you go</p>
+          <h2 class="script title" id="finTitle">Before you go...</h2>
           <svg class="flourish" viewBox="0 0 200 40" aria-hidden="true"><path class="fl-line" pathLength="1" d="M6 27 C34 14 62 36 96 25 S146 15 168 24"/><path class="fl-heart" pathLength="1" transform="translate(170 5) scale(.27)" d="M50 88 C12 60 4 34 21 19 C33 9 46 15 50 28 C54 15 67 9 79 19 C96 34 88 60 50 88 Z"/></svg>
-          <p class="lead fin-line">Some moments are worth keeping, even when they're just little moments.</p>
-          <button class="soft note-open" id="toNote" type="button" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="s-fill" d="M5 3.2h9.6l4.4 4.4v13.2H5z"/><path class="s-ln" d="M14.6 3.2v4.4H19"/><use class="n-heart" href="#heart" x="8.2" y="10.4" width="7.6" height="7.6"/></svg><span id="toNoteT">A note I wrote one night</span></button>
+          <p class="lead fin-line">There's one more little note waiting for you. I'd really like you to read it.</p>
+          <button class="soft note-open" id="toNote" type="button" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="s-fill" d="M5 3.2h9.6l4.4 4.4v13.2H5z"/><path class="s-ln" d="M14.6 3.2v4.4H19"/><use class="n-heart" href="#heart" x="8.2" y="10.4" width="7.6" height="7.6"/></svg><span id="toNoteT">Read the note I wrote for you</span></button>
           <div class="fin-actions">
             <button class="soft primary" id="again" type="button">Replay the video</button>
             <button class="soft" id="toStart" type="button">Start from the beginning</button>
@@ -1552,7 +1554,7 @@ body.modal.sview-on .snd { z-index: 40; pointer-events: auto; }
          opens it right on top of the page: the song keeps playing, and the cross in the corner brings her back to the ending.
          button = the words on the button.   Write '' and the button does not appear at all. */
       note: {
-        button: "A note I wrote one night",
+        button: "Read the note I wrote for you",
         /* a small card at the very top of the note, before the letter itself.
            label = the little line above, title = the big line, text = the words. Put *stars* around words to make them stand out.
            Write before: null to have no card at all. */
