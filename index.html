@@ -2396,9 +2396,9 @@ body.pfs .vp-note-landscape { display: block; }
         warmupTimer = window.setInterval(function () {
           if (!silentWarmup || destroyed) { window.clearInterval(warmupTimer); warmupTimer = 0; return; }
           var end = bufferedFromStart(), elapsed = Date.now() - warmupStartedAt;
-          /* Stop after at least 12 seconds are buffered, after 14 seconds of hidden playback,
-             or after 28 seconds so a weak connection cannot keep the hidden warm-up running forever. */
-          if (end >= 12 || (v.currentTime || 0) >= 14 || elapsed >= 28000) stopSilentWarmup();
+          /* Build a much larger initial buffer: stop after 45 seconds are buffered, after 48 seconds
+             of hidden playback, or after 100 seconds as a safety limit on very slow connections. */
+          if (end >= 45 || (v.currentTime || 0) >= 48 || elapsed >= 100000) stopSilentWarmup();
         }, 300);
       }
       /* Start or refresh the MP4 preload as soon as the final page is reached. */
