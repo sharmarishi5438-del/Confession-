@@ -2128,6 +2128,8 @@ body.pfs .vp-note-landscape { display: block; }
       }
       function startPlay() {
         if (destroyed || failed) return;
+        /* If she presses Play during the hidden warm-up, reset to zero and restore sound first. */
+        if (silentWarmup) stopSilentWarmup(true);
         if (!loaded) load();
         if (healing) resumePlay = true;
         var p = v.play(); if (p && p.catch) p.catch(onReject);
@@ -2364,7 +2366,7 @@ body.pfs .vp-note-landscape { display: block; }
       /* Play a short, muted segment behind the hidden letter. This is a stronger preload than
          relying on preload=auto, which mobile browsers are allowed to ignore. The video is reset
          to zero before the letter is revealed, so the recipient never sees or hears this warm-up. */
-      function stopSilentWarmup() {
+      function stopSilentWarmup(userStartingPlayback) {
         if (!silentWarmup) return;
         var wasPlaying = !v.paused;
         silentWarmup = false;
@@ -2373,7 +2375,8 @@ body.pfs .vp-note-landscape { display: block; }
         try { if (wasPlaying) v.pause(); } catch (e) { /* ignore */ }
         try { if (v.readyState >= 1) v.currentTime = 0; } catch (e) { /* ignore */ }
         try { v.muted = warmupMutedBefore; } catch (e) { /* ignore */ }
-        if (wasPlaying) window.setTimeout(function () { warmupStopping = false; }, 900);
+        if (wasPlaying && !userStartingPlayback) window.setTimeout(function () { warmupStopping = false; }, 900);
+        else if (userStartingPlayback) warmupStopping = false;
         note('silent warm-up stopped · buffer ready to play from 0');
       }
       function bufferedFromStart() {
