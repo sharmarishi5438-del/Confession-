@@ -2084,13 +2084,19 @@ body.pfs .vp-note-landscape { display: block; }
       }
 
       /* ----- loading: nothing is asked for until the envelope opens, so the temporary link is fresh when she presses play ----- */
-      function setSrc(first) { srcAt = Date.now(); v.src = SRC + (first && SRC.indexOf('#') < 0 ? '#t=0.001' : ''); }
+      function setSrc(first) {
+        srcAt = Date.now();
+        v.src = SRC + (first && SRC.indexOf('#') < 0 ? '#t=0.001' : '');
+        /* Explicitly start the browser's media-fetch algorithm now, not only when Play is pressed. */
+        try { v.load(); } catch (e) { /* the browser may already be loading it */ }
+      }
       function stale() { return Date.now() - srcAt > LINK_LIFE; }
       function load() {
         if (loaded || destroyed) return;
         loaded = true;
-        if (!(window.navigator.connection && window.navigator.connection.saveData)) v.preload = 'auto';
-        note('load');
+        v.preload = 'auto';
+        try { v.setAttribute('fetchpriority', 'high'); } catch (e) { /* older browsers ignore this hint */ }
+        note('preload started');
         setSrc(true);
       }
       function isBuffered(t, ahead) {
@@ -2351,11 +2357,11 @@ body.pfs .vp-note-landscape { display: block; }
         seekTo(0);
         setWait(false); paintTime();
       }
-      /* called when the envelope opens: ask for the video now (a fresh temporary address), or renew an old one that is just sitting there */
+      /* Start or refresh the MP4 preload. The final-page transition calls this early; opening the envelope calls it again as a safety check. */
       function warm() {
         if (destroyed || failed) return;
         if (!loaded) { load(); return; }
-        if (loadedOnce && stale() && v.paused && !healing) reconnect('renew before it is needed', v.currentTime || 0, true, false);
+        if (stale() && v.paused && !healing) reconnect('renew preload before it is needed', v.currentTime || 0, true, false);
       }
       function destroy() {
         destroyed = true;
@@ -3707,7 +3713,12 @@ body.pfs .vp-note-landscape { display: block; }
         if (mN) mN.textContent = pad2(i + 1) + ' / ' + pad2(N);
         if (mC) mC.textContent = panels[i].getAttribute('data-chapter') || '';
         body.setAttribute('data-pg', String(i));
-        if (i >= N - 2) hintVideo();
+        if (i >= N - 2) {
+          hintVideo();
+          /* She has reached the final part of the page. Start buffering the MP4 now, while she reads,
+             instead of waiting for the envelope animation or the Play tap. */
+          if (plr && plr.__vp && plr.__vp.warm) plr.__vp.warm();
+        }
       };
       /* one page before the envelope the browser starts the first handshake with the video's host, so it begins sooner */
       var hinted = false;
@@ -3739,7 +3750,7 @@ body.pfs .vp-note-landscape { display: block; }
       var pm = CONFIG.postmark || {}, pmDay = $('pmDay'), pmMon = $('pmMon'), pmStar = $('pmStar');
       if (pm.day && pm.month && pmDay && pmMon) { pmDay.textContent = pm.day; pmMon.textContent = pm.month; if (pmStar) pmStar.style.display = 'none'; }
 
-      /* the letter marks itself as read; the video is first asked for when the envelope opens, so GitHub's temporary link is fresh when she presses play */
+      /* the letter marks itself as read; the video starts preloading on the page before the envelope and is renewed if its temporary link gets old */
       var plr = $('player');
       function P() { return plr && plr.__vp ? plr.__vp : null; }
       new MutationObserver(function () {
