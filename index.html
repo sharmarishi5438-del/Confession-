@@ -1976,6 +1976,7 @@ body.pfs .vp-note-landscape { display: block; }
         '<div class="vp" role="group" aria-label="Video message" data-state="idle" data-ui="on" tabindex="-1">' +
           '<div class="vp-stage">' +
             '<video class="vp-video" playsinline preload="metadata" aria-label="Video message"></video>' +
+            '<img class="vp-poster" alt="" aria-hidden="true" hidden>' +
             '<div class="vp-note-landscape" role="status" aria-live="polite" hidden>One little note is waiting for you after this…</div>' +
             '<button class="vp-big" type="button" aria-label="Play the video"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="c" cx="32" cy="32" r="27"/><path class="t" d="M26 20 L46 32 L26 44 Z"/></svg></button>' +
             '<span class="vp-spin" aria-hidden="true"></span>' +
@@ -2385,10 +2386,32 @@ body.pfs .vp-note-landscape { display: block; }
       /* the picture block sits near the end of the file, so if the page is still loading it is picked up a moment later */
       function applyPoster() {
         var posterSrc = V.poster || builtInPoster();
-        if (!posterSrc || v.getAttribute('poster')) return;
-        v.poster = posterSrc;
-        vp.classList.add('has-poster');
-        on(v, 'playing', function () { vp.classList.remove('has-poster'); });
+        if (!posterSrc) return;
+        if (!v.getAttribute('poster')) v.poster = posterSrc;
+
+        /* Use a real image layer as well as the native video poster. This is more
+           reliable on mobile browsers that sometimes leave a video frame black. */
+        var posterImg = stage.querySelector('.vp-poster');
+        if (posterImg && posterImg.getAttribute('src') !== posterSrc) {
+          posterImg.onload = function () {
+            if (!everPlayed && !destroyed) {
+              posterImg.hidden = false;
+              vp.classList.add('has-poster');
+            }
+          };
+          posterImg.onerror = function () {
+            posterImg.hidden = true;
+            vp.classList.remove('has-poster');
+          };
+          posterImg.src = posterSrc;
+        }
+        if (posterImg && !posterImg.__clearOnPlay) {
+          posterImg.__clearOnPlay = true;
+          on(v, 'playing', function () {
+            posterImg.hidden = true;
+            vp.classList.remove('has-poster');
+          });
+        }
       }
       applyPoster();
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyPoster);
@@ -4061,6 +4084,19 @@ body.pfs .vp-note-landscape { display: block; }
 .chk { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); transform: translateX(-50%); z-index: 12; max-width: 92vw; padding: 8px 12px; border-radius: 12px; background: rgba(20, 32, 52, .92); color: #fff; font: 12px/1.4 ui-monospace, Menlo, monospace; white-space: pre-line; }
 </style>
 <style id="finish">
+/* The poster is a separate image layer as well as the native video poster.
+   This keeps the thumbnail visible on mobile browsers that do not paint poster data URIs reliably. */
+.vp-stage .vp-video { z-index: 0; }
+.vp-stage .vp-poster {
+  position: absolute; inset: 0; z-index: 1;
+  display: block; width: 100%; height: 100%; max-width: none;
+  object-fit: cover; border: 0; pointer-events: none;
+}
+.vp-stage .vp-poster[hidden] { display: none !important; }
+.vp-stage .vp-note-landscape, .vp-stage .vp-big, .vp-stage .vp-spin,
+.vp-stage .vp-slow, .vp-stage .vp-fs, .vp-stage .vp-bar, .vp-stage .vp-alt-slow {
+  z-index: 2;
+}
 /* the thumbnail: while she has not pressed play, the picture fills the whole frame */
 .vp.has-poster .vp-video { object-fit: cover; }
 /* this thumbnail has its words in the middle of the frame, so the big play button waits underneath them,
