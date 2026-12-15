@@ -2001,6 +2001,9 @@ body.pfs .vp-note-landscape { display: block; }
       var state = 'idle', tries = 0, everPlayed = false, loaded = false, loadedOnce = false, failed = false;
       var dragging = false, pseudo = false, destroyed = false, uiWasOff = false;
       var healing = false, waitNet = false, heals = 0, healMs = 0, resumeAt = 0, resumePlay = false, lastTime = 0;
+      /* A muted background warm-up makes mobile browsers actually fetch and decode some media;
+         preload=auto alone is only a browser hint and can be ignored. */
+      var silentWarmup = false, warmupStopping = false, warmupTimer = 0, warmupStartedAt = 0, warmupMutedBefore = false;
       var uiTimer = 0, lastSeek = 0, ccTrack = null, offs = [], stallTimer = 0, srcAt = 0;
       /* GitHub's download addresses last about five minutes; after three and a half, treat the one we hold as old */
       var LINK_LIFE = Number(window.__OWR_LINK_LIFE_MS) || 210000;
@@ -2284,6 +2287,7 @@ body.pfs .vp-note-landscape { display: block; }
       });
       v.addEventListener('durationchange', paintTime);
       v.addEventListener('timeupdate', function () {
+        if (silentWarmup || warmupStopping) return;
         if (!dragging) paintTime();
         if (!healing && !v.seeking && v.currentTime > 0) lastTime = v.currentTime;
         if (heals && !healing && !v.paused && Date.now() - healMs > 15000) heals = 0;
@@ -2291,15 +2295,15 @@ body.pfs .vp-note-landscape { display: block; }
       });
       v.addEventListener('progress', function () { paintBuf(); if (stallTimer) arm(true); });
       v.addEventListener('volumechange', paintMute);
-      v.addEventListener('play', function () { setState('playing'); setWait(true); emit('play'); });
-      v.addEventListener('playing', function () { everPlayed = true; disarm(); setWait(false); });
-      v.addEventListener('waiting', function () { if (state === 'playing') setWait(true); arm(); });
-      v.addEventListener('seeking', function () { arm(); });
-      v.addEventListener('stalled', function () { arm(); });
-      v.addEventListener('seeked', function () { disarm(); });
-      v.addEventListener('canplay', function () { disarm(); if (state === 'playing' && !v.paused) setWait(false); });
-      v.addEventListener('pause', function () { disarm(); if (v.ended || healing) return; setWait(false); setState('paused'); emit('pause'); });
-      v.addEventListener('ended', function () { disarm(); setWait(false); setState('ended'); paintTime(); exitFull(); emit('ended'); });
+      v.addEventListener('play', function () { if (silentWarmup || warmupStopping) return; setState('playing'); setWait(true); emit('play'); });
+      v.addEventListener('playing', function () { if (silentWarmup || warmupStopping) return; everPlayed = true; disarm(); setWait(false); });
+      v.addEventListener('waiting', function () { if (silentWarmup || warmupStopping) return; if (state === 'playing') setWait(true); arm(); });
+      v.addEventListener('seeking', function () { if (!silentWarmup && !warmupStopping) arm(); });
+      v.addEventListener('stalled', function () { if (!silentWarmup && !warmupStopping) arm(); });
+      v.addEventListener('seeked', function () { if (!silentWarmup && !warmupStopping) disarm(); });
+      v.addEventListener('canplay', function () { disarm(); if (!silentWarmup && !warmupStopping && state === 'playing' && !v.paused) setWait(false); });
+      v.addEventListener('pause', function () { if (silentWarmup || warmupStopping) return; disarm(); if (v.ended || healing) return; setWait(false); setState('paused'); emit('pause'); });
+      v.addEventListener('ended', function () { if (silentWarmup || warmupStopping) return; disarm(); setWait(false); setState('ended'); paintTime(); exitFull(); emit('ended'); });
       v.addEventListener('error', onError);
 
       if (DEBUG) {
@@ -2357,13 +2361,52 @@ body.pfs .vp-note-landscape { display: block; }
         seekTo(0);
         setWait(false); paintTime();
       }
-      /* Start or refresh the MP4 preload. The final-page transition calls this early; opening the envelope calls it again as a safety check. */
+      /* Play a short, muted segment behind the hidden letter. This is a stronger preload than
+         relying on preload=auto, which mobile browsers are allowed to ignore. The video is reset
+         to zero before the letter is revealed, so the recipient never sees or hears this warm-up. */
+      function stopSilentWarmup() {
+        if (!silentWarmup) return;
+        var wasPlaying = !v.paused;
+        silentWarmup = false;
+        window.clearInterval(warmupTimer); warmupTimer = 0;
+        warmupStopping = wasPlaying;
+        try { if (wasPlaying) v.pause(); } catch (e) { /* ignore */ }
+        try { if (v.readyState >= 1) v.currentTime = 0; } catch (e) { /* ignore */ }
+        try { v.muted = warmupMutedBefore; } catch (e) { /* ignore */ }
+        if (wasPlaying) window.setTimeout(function () { warmupStopping = false; }, 900);
+        note('silent warm-up stopped · buffer ready to play from 0');
+      }
+      function bufferedFromStart() {
+        var b = v.buffered;
+        for (var i = 0; b && i < b.length; i++) if (b.start(i) <= 0.25) return b.end(i);
+        return 0;
+      }
+      function startSilentWarmup() {
+        if (destroyed || failed || everPlayed || silentWarmup || warmupStopping || !loaded) return;
+        if (bufferedFromStart() >= 12) return;
+        silentWarmup = true; warmupStartedAt = Date.now(); warmupMutedBefore = v.muted;
+        try { v.muted = true; v.currentTime = 0; } catch (e) { /* ignore */ }
+        note('starting muted background warm-up');
+        var p;
+        try { p = v.play(); } catch (e) { p = null; }
+        if (p && p.catch) p.catch(function (err) { note('muted warm-up unavailable · ' + (err && err.name || 'play rejected')); stopSilentWarmup(); });
+        warmupTimer = window.setInterval(function () {
+          if (!silentWarmup || destroyed) { window.clearInterval(warmupTimer); warmupTimer = 0; return; }
+          var end = bufferedFromStart(), elapsed = Date.now() - warmupStartedAt;
+          /* Stop after at least 12 seconds are buffered, after 14 seconds of hidden playback,
+             or after 28 seconds so a weak connection cannot keep the hidden warm-up running forever. */
+          if (end >= 12 || (v.currentTime || 0) >= 14 || elapsed >= 28000) stopSilentWarmup();
+        }, 300);
+      }
+      /* Start or refresh the MP4 preload as soon as the final page is reached. */
       function warm() {
         if (destroyed || failed) return;
-        if (!loaded) { load(); return; }
-        if (stale() && v.paused && !healing) reconnect('renew preload before it is needed', v.currentTime || 0, true, false);
+        if (!loaded) load();
+        else if (stale() && v.paused && !healing) reconnect('renew preload before it is needed', v.currentTime || 0, true, false);
+        startSilentWarmup();
       }
       function destroy() {
+        if (silentWarmup) stopSilentWarmup();
         destroyed = true;
         window.clearTimeout(uiTimer); window.clearTimeout(slowTimer); window.clearTimeout(slowerTimer); window.clearTimeout(stallTimer);
         if (inFull()) exitFull();
