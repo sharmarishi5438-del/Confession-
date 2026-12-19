@@ -5,6 +5,11 @@
    YOUR SETTINGS: the only lines you may ever want to change.
 
    video   The link of your video message: the GitHub release link that ends in .mp4
+   hls     Optional. The adaptive copy of the same video, for slow connections: the playlist made by the "Build adaptive HLS video"
+           action (streaming/hls/master.m3u8). The player then starts at the sharpness the connection can carry, moves up or down by
+           itself while it plays, and shows a Quality button (Auto, 1080p ... 360p). The video above stays as the backup if streaming
+           ever fails. Leave it empty to play only the video above. If you change the video, run that action again for the new one
+           (or empty this line), so that the two are the same video.
    drive   Optional. The Google Drive link of the same video. If the video ever fails to play, the page
            shows an "Open it in Google Drive" button that opens this link. Leave it empty for no button.
    poster  Optional. The thumbnail shown inside the frame until she presses play. Leave it empty to use the picture that is
@@ -16,6 +21,7 @@
    ============================================================================================ */
 window.OWR_SETTINGS = {
   video: 'https://github.com/sharmarishi5438-del/Confession-/releases/download/Confession/14.Dec.2026.1_compressed_1215_1315.mp4',
+  hls: 'streaming/hls/master.m3u8',
   drive: '',
   poster: '',
   music: 'music.mp3'
@@ -1073,6 +1079,20 @@ body.modal .hud, body.modal .snd { pointer-events: none; }
 .vp-cc { font-family: var(--f-hand); font-size: 13px; line-height: 1; letter-spacing: .02em; }
 .vp-cc span { display: block; padding: 2px 4px 3px; border: 1.8px solid currentColor; border-radius: 4px; }
 .vp-cc[aria-pressed="true"] span { background: #fff; color: var(--ink); border-color: #fff; }
+/* the quality button and its small panel: only there when the video comes in several sharpnesses */
+.vp-b.vp-q { width: auto; min-width: 38px; padding: 0 2px; font-family: var(--f-hand); font-size: 13px; line-height: 1; letter-spacing: .02em; white-space: nowrap; }
+.vp-b.vp-q[hidden] { display: none; }
+.vp-q span { display: block; padding: 2px 5px 3px; border: 1.8px solid currentColor; border-radius: 4px; }
+.vp-q[aria-expanded="true"] span { background: #fff; color: var(--ink); border-color: #fff; }
+.vp-qp { position: absolute; z-index: 4; right: 8px; bottom: 50px; width: max-content; max-width: calc(100% - 16px); padding: 7px 9px 6px; border-radius: 14px; border: 2px solid rgba(var(--shade), .82); background: rgba(255, 252, 248, .97); color: var(--ink); box-shadow: 0 10px 22px -10px rgba(var(--shade), .6); font-family: var(--f-hand); }
+.vp-qp[hidden] { display: none; }
+.vp-qc { display: flex; flex-wrap: wrap; gap: 5px; }
+.vp-qi { flex: none; min-height: 30px; padding: 2px 9px; border-radius: 999px; border: 2px solid rgba(var(--shade), .35); background: #fff; color: var(--ink); font: inherit; font-size: 15px; line-height: 1.1; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.vp-qi[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.vp-qi:active { scale: .96; }
+.vp-qi:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.vp-qn { margin: 5px 2px 0; font-size: 13px; line-height: 1.2; color: rgba(var(--shade), .85); }
+.vp-qn:empty { display: none; }
 .vp-time { flex: none; min-width: 30px; text-align: center; font-family: var(--f-hand); font-size: 14px; line-height: 1; color: #fff; text-shadow: 0 1px 2px rgba(20, 30, 50, .5); font-variant-numeric: tabular-nums; }
 .vp-seek { position: relative; flex: 1 1 auto; min-width: 36px; height: 38px; margin: 0 8px; cursor: pointer; touch-action: none; }
 .vp-seek:focus-visible { outline: 2px solid #fff; outline-offset: 1px; border-radius: 6px; }
@@ -1112,6 +1132,10 @@ body.modal .hud, body.modal .snd { pointer-events: none; }
 .vp.is-full .vp-bar { gap: 8px; padding: 44px max(18px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px)); }
 .vp.is-full .vp-b { width: 46px; height: 46px; }
 .vp.is-full .vp-b svg { width: 26px; height: 26px; }
+.vp.is-full .vp-b.vp-q { width: auto; min-width: 46px; font-size: 17px; }
+.vp.is-full .vp-qp { right: max(18px, env(safe-area-inset-right, 0px)); bottom: calc(max(14px, env(safe-area-inset-bottom, 0px)) + 60px); padding: 10px 12px 9px; }
+.vp.is-full .vp-qi { min-height: 40px; padding: 4px 14px; font-size: 19px; }
+.vp.is-full .vp-qn { font-size: 16px; }
 .vp.is-full .vp-time { min-width: 38px; font-size: 18px; }
 .vp.is-full .vp-seek { height: 46px; }
 .vp.is-full .vp-rail { height: 5px; margin-top: -2.5px; }
@@ -1529,7 +1553,7 @@ body.pfs .vp-note-landscape { display: block; }
     var CONFIG = {
       herName: 'Radhu',
       fromName: 'Rishi',
-      video: { src: (window.OWR_SETTINGS || {}).video || '', drive: (window.OWR_SETTINGS || {}).drive || '', poster: (window.OWR_SETTINGS || {}).poster || '', captions: '', captionsOn: false },
+      video: { src: (window.OWR_SETTINGS || {}).video || '', hls: (window.OWR_SETTINGS || {}).hls || '', drive: (window.OWR_SETTINGS || {}).drive || '', poster: (window.OWR_SETTINGS || {}).poster || '', captions: '', captionsOn: false },
 
       /* ---- the video: it plays right here, in the frame that opens out of the envelope ----
          The link, the optional Google Drive backup link and the optional picture are set in YOUR SETTINGS, in the first lines of this file.
@@ -1930,6 +1954,9 @@ body.pfs .vp-note-landscape { display: block; }
       update();
     });
 
+    /* what she picked in the Quality button (-1 = Auto), kept if the player has to be built again (Try again) */
+    var qMem = -1;
+
     /* the video, or a clear placeholder until there is one.
        It plays right here, in the frame that grows out of the envelope: its own play button, seek bar, sound and a Landscape button
        for full screen. It needs one address, CONFIG.video.src: the link to the MP4 attached to a GitHub release. Nothing here ever
@@ -1954,6 +1981,18 @@ body.pfs .vp-note-landscape { display: block; }
         a.className = cls; a.href = ALT; a.target = '_blank'; a.rel = 'noopener noreferrer';
         a.textContent = 'Open it in Google Drive';
         return a;
+      }
+      /* the adaptive copy (YOUR SETTINGS, hls:): a playlist of the same video in several sharpnesses, and the small library that plays it.
+         Both are kept in this repository. The plain video above is the backup. */
+      var HLS = (function () {
+        var s = V.hls ? String(V.hls).replace(/^\s+|\s+$/g, '') : '';
+        if (!s) return '';
+        try { return new URL(s, window.location.href).href; } catch (e) { return ''; }
+      })();
+      var HLS_NATIVE = '', HLS_LIB = '';
+      if (HLS) {
+        try { HLS_NATIVE = new URL('../master-native.m3u8', HLS).href; } catch (e) { HLS_NATIVE = HLS; }
+        try { HLS_LIB = new URL('streaming/vendor/hls.light.min.js', window.location.href).href; } catch (e) { HLS_LIB = ''; }
       }
       var DEBUG = /(^|&)debug(&|$)/.test(String(window.location.hash || '').replace(/^#/, ''));
       if (box.__vp && box.__vp.destroy) box.__vp.destroy();
@@ -1982,12 +2021,14 @@ body.pfs .vp-note-landscape { display: block; }
             '<span class="vp-spin" aria-hidden="true"></span>' +
             '<span class="vp-slow" aria-hidden="true">Still loading…</span>' +
             '<button class="vp-fs" type="button" aria-label="Watch in landscape, full screen">' + I.fs + '<span>Landscape</span></button>' +
+            '<div class="vp-qp" role="group" aria-label="Video quality" hidden><div class="vp-qc" role="radiogroup" aria-label="Quality"></div><p class="vp-qn" aria-live="polite"></p></div>' +
             '<div class="vp-bar">' +
               '<button class="vp-b vp-pp" type="button" aria-label="Play">' + I.play + '</button>' +
               '<span class="vp-time vp-cur" aria-hidden="true">0:00</span>' +
               '<div class="vp-seek" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00"><i class="vp-rail"><i class="vp-buf"></i><i class="vp-fill"></i></i><svg class="vp-knob" viewBox="0 0 100 100" aria-hidden="true"><use href="#heart"/></svg></div>' +
               '<span class="vp-time vp-dur" aria-hidden="true">0:00</span>' +
               '<button class="vp-b vp-mute" type="button" aria-label="Mute" data-muted="0">' + I.vol + '</button>' +
+              '<button class="vp-b vp-q" type="button" aria-label="Video quality" aria-haspopup="true" aria-expanded="false" hidden><span>Auto</span></button>' +
               '<button class="vp-b vp-cc" type="button" aria-label="Captions" aria-pressed="false" hidden><span>CC</span></button>' +
             '</div>' +
           '</div>' +
@@ -1998,6 +2039,7 @@ body.pfs .vp-note-landscape { display: block; }
       var cur = vp.querySelector('.vp-cur'), dur = vp.querySelector('.vp-dur'), seek = vp.querySelector('.vp-seek');
       var fill = vp.querySelector('.vp-fill'), buf = vp.querySelector('.vp-buf'), knob = vp.querySelector('.vp-knob');
       var mute = vp.querySelector('.vp-mute'), ccb = vp.querySelector('.vp-cc');
+      var qb = vp.querySelector('.vp-q'), qp = vp.querySelector('.vp-qp'), qc = vp.querySelector('.vp-qc'), qn = vp.querySelector('.vp-qn');
       var state = 'idle', tries = 0, everPlayed = false, loaded = false, loadedOnce = false, failed = false;
       var dragging = false, pseudo = false, destroyed = false, uiWasOff = false;
       var healing = false, waitNet = false, heals = 0, healMs = 0, resumeAt = 0, resumePlay = false, lastTime = 0;
@@ -2007,12 +2049,17 @@ body.pfs .vp-note-landscape { display: block; }
       var uiTimer = 0, lastSeek = 0, ccTrack = null, offs = [], stallTimer = 0, srcAt = 0;
       /* GitHub's download addresses last about five minutes; after three and a half, treat the one we hold as old */
       var LINK_LIFE = Number(window.__OWR_LINK_LIFE_MS) || 210000;
+      /* the adaptive video: mode starts as 'pending', then becomes 'hls' (played by hls.js), 'native' (the browser plays HLS itself,
+         iPhone and Safari) or 'mp4' (the plain video). lvls are the sharpnesses in the playlist, qSel is her pick (-1 = Auto). */
+      var mode = HLS ? 'pending' : 'mp4', hlsObj = null, lvls = [], qSel = qMem, nowH = 0, menuOpen = false;
+      var srcSet = false, playWanted = false, warmWanted = false, nativeStep = 0, hlsHeals = 0, hlsMedia = 0, hlsErrAt = 0;
+      var hlsBad = 0, hlsBadTimer = 0, netBackAt = 0, HLS_PATIENCE = Number(window.__OWR_HLS_PATIENCE_MS) || 20000;
 
       function emit(name, detail) { try { box.dispatchEvent(new CustomEvent('vp:' + name, { detail: detail || {} })); } catch (e) { /* a nicety */ } }
       /* ----- #debug: a small log under the frame, so one screenshot says what the browser did ----- */
       var dbg = null, dbgT0 = Date.now(), dbgLines = [], dbgHead = '';
       if (DEBUG) {
-        dbgHead = 'src ' + SRC + '\nonline ' + (window.navigator && window.navigator.onLine) + '\n' + ((window.navigator && window.navigator.userAgent) || '');
+        dbgHead = 'src ' + SRC + (HLS ? '\nhls ' + HLS : '') + '\nonline ' + (window.navigator && window.navigator.onLine) + '\n' + ((window.navigator && window.navigator.userAgent) || '');
         dbg = document.createElement('pre'); dbg.className = 'vp-debug'; dbg.setAttribute('aria-hidden', 'true');
         box.appendChild(dbg);
       }
@@ -2054,7 +2101,7 @@ body.pfs .vp-note-landscape { display: block; }
       function showUI() {
         vp.setAttribute('data-ui', 'on');
         window.clearTimeout(uiTimer);
-        if (state === 'playing' && !dragging) uiTimer = window.setTimeout(function () { if (state === 'playing' && !dragging) vp.setAttribute('data-ui', 'off'); }, 2800);
+        if (state === 'playing' && !dragging && !menuOpen) uiTimer = window.setTimeout(function () { if (state === 'playing' && !dragging && !menuOpen) vp.setAttribute('data-ui', 'off'); }, 2800);
       }
       function paintFrac(f) { fill.style.width = (f * 100) + '%'; knob.style.left = (f * 100) + '%'; }
       function paintBuf() {
@@ -2087,20 +2134,254 @@ body.pfs .vp-note-landscape { display: block; }
       }
 
       /* ----- loading: nothing is asked for until the envelope opens, so the temporary link is fresh when she presses play ----- */
-      function setSrc(first) {
+      /* With hls: set, the video is a playlist of the same video in several sharpnesses, cut into 4-second pieces. hls.js (kept in
+         streaming/vendor) fetches the pieces, starts at a sharpness that fits the connection and then moves up or down by itself as the
+         connection changes; iPhones and Safari play the playlist themselves. If anything about streaming goes wrong, the plain video
+         (video:) plays instead, from the same second. Without hls: nothing here changes and the plain video plays as before. */
+      function isApple() {
+        var ua = navigator.userAgent || '';
+        return /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) || (/Safari\//.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Android/.test(ua));
+      }
+      function nativeHls() { try { return !!(v.canPlayType && v.canPlayType('application/vnd.apple.mpegurl')); } catch (e) { return false; } }
+      function loadHlsLib(done) {
+        if (window.Hls) { done(true); return; }
+        var st = window.__owrHls;
+        if (!st) {
+          st = window.__owrHls = { state: 'loading', cbs: [] };
+          var flush = function () { var q = st.cbs.splice(0); for (var i = 0; i < q.length; i++) q[i](st.state === 'ok'); };
+          var s = document.createElement('script');
+          s.async = true;
+          s.onload = function () { st.state = window.Hls ? 'ok' : 'bad'; flush(); };
+          s.onerror = function () { st.state = 'bad'; flush(); };
+          s.src = HLS_LIB;
+          document.head.appendChild(s);
+        }
+        if (st.state === 'ok') done(true); else if (st.state === 'bad') done(false); else st.cbs.push(done);
+      }
+      function pickMode(done) {
+        if (!HLS || !HLS_LIB) { done('mp4'); return; }
+        if (isApple() && nativeHls()) { done('native'); return; }
+        var fin = false, timer = window.setTimeout(function () { if (fin) return; fin = true; done(nativeHls() ? 'native' : 'mp4'); }, 8000);
+        loadHlsLib(function (ok) {
+          if (fin) return;
+          fin = true; window.clearTimeout(timer);
+          if (ok && window.Hls.isSupported && window.Hls.isSupported()) done('hls');
+          else if (nativeHls()) done('native');
+          else done('mp4');
+        });
+      }
+      /* the playlist, read here too: the Quality button lists its sharpnesses, and the start can fit the connection. Sorted softest first. */
+      function readMaster(done) {
+        var over = false, timer = 0;
+        function end(list) { if (over) return; over = true; window.clearTimeout(timer); done(list); }
+        timer = window.setTimeout(function () { end([]); }, 9000);
+        try {
+          fetch(HLS).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(function (txt) {
+            var lines = txt.split(/\r?\n/), list = [], i, j, m, bw, rs, u;
+            for (i = 0; i < lines.length; i++) {
+              m = /^#EXT-X-STREAM-INF:(.*)$/.exec(lines[i]);
+              if (!m) continue;
+              bw = /(?:^|,)BANDWIDTH=(\d+)/.exec(m[1]); rs = /RESOLUTION=(\d+)x(\d+)/.exec(m[1]); u = '';
+              for (j = i + 1; j < lines.length; j++) { u = lines[j].replace(/^\s+|\s+$/g, ''); if (u && u.charAt(0) !== '#') break; u = ''; }
+              if (bw && u) list.push({ bw: +bw[1], w: rs ? +rs[1] : 0, h: rs ? +rs[2] : 0, url: new URL(u, HLS).href });
+            }
+            list.sort(function (a, b) { return a.bw - b.bw; });
+            end(list);
+          }).catch(function () { end([]); });
+        } catch (e) { end([]); }
+      }
+      /* what the connection seems to carry, in bits per second (0 = this browser will not say) */
+      function netEstimate() {
+        var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if (!c) return 0;
+        if (c.saveData) return 400000;
+        var et = c.effectiveType, d = Number(c.downlink);
+        if (et === 'slow-2g' || et === '2g') return 150000;
+        if (d > 0) return et === '3g' ? Math.min(d * 1e6, 700000) : d * 1e6;
+        return et === '3g' ? 500000 : 0;
+      }
+      /* the sharpest one that fits with room to spare; with no information at all, a middle one that most connections carry. It only sets
+         where the video starts: from there the player corrects itself as real pieces arrive. */
+      function startIdx(list, est) {
+        var e = est > 0 ? est : 2400000, best = 0, i;
+        for (i = 0; i < list.length; i++) if (list[i].bw * 1.2 <= e) best = i;
+        return best;
+      }
+      function lvName(l) { return l.h ? l.h + 'p' : (Math.round(l.bw / 100000) / 10) + ' Mbps'; }
+      function qLevel() { for (var i = 0; qSel >= 0 && i < lvls.length; i++) if (lvls[i].bw === qSel) return lvls[i]; return null; }
+      function hlsIndex(l) {   /* which of hls.js's levels is this playlist entry */
+        var ls = (hlsObj && hlsObj.levels) || [], i;
+        if (l.h) for (i = 0; i < ls.length; i++) if (ls[i].height === l.h) return i;
+        i = lvls.indexOf(l);
+        return i >= 0 && i < ls.length ? i : -1;
+      }
+      function startHls(at) {
+        var H = window.Hls, est = netEstimate(), c = navigator.connection, pick = -1, cap = -1, i, ql = qLevel();
+        if (hlsObj) { try { hlsObj.destroy(); } catch (e) { /* ignore */ } hlsObj = null; }
+        for (i = 0; i < lvls.length; i++) { if (ql && lvls[i] === ql) pick = i; if (c && c.saveData && (!lvls[i].h || lvls[i].h <= 480)) cap = i; }
+        var cfg = {
+          startLevel: pick >= 0 ? pick : startIdx(lvls, est),
+          abrEwmaDefaultEstimate: est > 0 ? est : 2400000,
+          abrBandWidthFactor: 0.9, abrBandWidthUpFactor: 0.6,     /* a little more careful than the default: this is watched once, so no stalls */
+          capLevelOnFPSDrop: true,                                /* a phone that cannot keep up with the sharpest one steps down */
+          maxBufferLength: 50, maxMaxBufferLength: 60, maxBufferSize: 60 * 1000 * 1000, backBufferLength: 30    /* about a minute ahead, as before */
+        };
+        if (at > 0) cfg.startPosition = at;
+        var h = hlsObj = new H(cfg), Ev = H.Events;
+        h.on(Ev.MANIFEST_PARSED, function () {
+          if (h !== hlsObj) return;
+          if (pick >= 0) { var k = hlsIndex(lvls[pick]); if (k >= 0) h.currentLevel = k; }
+          note('hls · ' + h.levels.length + ' sharpnesses · start ' + ((h.levels[cfg.startLevel] || {}).height || '?') + 'p · ' + (est ? 'connection ' + Math.round(est / 1000) + ' kbit/s' : 'connection unknown'));
+        });
+        h.on(Ev.FRAG_BUFFERED, function () { if (h === hlsObj && hlsBad) hlsGood(); });
+        h.on(Ev.FRAG_CHANGED, function (e, d) {
+          if (h !== hlsObj) return;
+          var l = d && d.frag && h.levels[d.frag.level], nh = l ? (l.height || 0) : 0;
+          if (nh && nh !== nowH) { note('now playing ' + nh + 'p'); nowH = nh; paintQ(); }
+        });
+        h.on(Ev.ERROR, function (e, d) { if (h === hlsObj) onHlsError(d); });
+        h.loadSource(HLS);
+        if (cap >= 0 && pick < 0) h.autoLevelCapping = cap;       /* "data saver" is on: Auto stays at 480p or below (set after loadSource, which clears it) */
+        h.attachMedia(v);
+      }
+      /* hls.js retries a failing piece for about half a minute before it calls it fatal, and fatal ones get a few more rounds from us.
+         That is right for a connection that comes and goes, but too long when the pieces simply will not come: so if nothing has arrived
+         for HLS_PATIENCE while she is online and the picture has run dry, the plain video takes over from the same second. */
+      function hlsGood() { hlsBad = 0; window.clearTimeout(hlsBadTimer); hlsBadTimer = 0; }
+      function hlsTrouble() {
+        if (!hlsBad) hlsBad = Date.now();
+        if (hlsBadTimer) return;
+        hlsBadTimer = window.setTimeout(function check() {
+          hlsBadTimer = 0;
+          if (mode !== 'hls' || destroyed || failed || !hlsBad) return;
+          var offline = window.navigator && window.navigator.onLine === false;
+          if (!offline && Date.now() - Math.max(hlsBad, netBackAt) >= HLS_PATIENCE && !isBuffered(v.currentTime, 3)) { fallbackToMp4('the pieces will not load'); return; }
+          hlsBadTimer = window.setTimeout(check, 3000);
+        }, HLS_PATIENCE);
+      }
+      /* hls.js recovers from most things itself; what it reports as fatal gets a few tries, and then the plain video takes over */
+      function onHlsError(d) {
+        if (!d) return;
+        note('hls ' + (d.fatal ? 'FATAL ' : '') + d.type + ' · ' + d.details);
+        if (d.type === window.Hls.ErrorTypes.NETWORK_ERROR && !destroyed && !failed) hlsTrouble();
+        if (!d.fatal || destroyed || failed) return;
+        hlsErrAt = Date.now();
+        var T = window.Hls.ErrorTypes;
+        if (d.type === T.NETWORK_ERROR && loadedOnce) {
+          if (window.navigator && window.navigator.onLine === false) { waitNet = true; setWait(true); note('waiting for the connection'); return; }
+          if (hlsHeals < 4) {
+            hlsHeals++;
+            window.setTimeout(function () { if (hlsObj && !destroyed && !failed) { try { hlsObj.startLoad(-1); } catch (e) { /* ignore */ } } }, 600 * hlsHeals);
+            return;
+          }
+        } else if (d.type === T.MEDIA_ERROR && hlsMedia < 2) {
+          hlsMedia++;
+          try { if (hlsMedia === 2) hlsObj.swapAudioCodec(); hlsObj.recoverMediaError(); return; } catch (e) { /* on to the plain video */ }
+        }
+        fallbackToMp4(d.details || d.type);
+      }
+      /* streaming did not work out: carry on with the plain video from the same second */
+      function fallbackToMp4(why) {
+        if (mode === 'mp4' || destroyed || failed) return false;
+        note('FALLBACK · ' + why + ' · the plain video plays instead');
+        var at = (v.currentTime > 0 ? v.currentTime : lastTime) || 0, play = state === 'playing';
+        if (silentWarmup) stopSilentWarmup();
+        if (hlsObj) { try { hlsObj.destroy(); } catch (e) { /* ignore */ } hlsObj = null; }
+        hlsGood();
+        mode = 'mp4'; lvls = []; nowH = 0; heals = 0;
+        paintQ();
+        if (srcSet) reconnect('plain video · ' + why, at, true, play);
+        return true;
+      }
+      function nativeUrl() {
+        var l = qLevel();
+        if (l) return l.url;
+        return nativeStep === 0 ? HLS_NATIVE : HLS;
+      }
+      function setSrc(first, at) {
         srcAt = Date.now();
-        v.src = SRC + (first && SRC.indexOf('#') < 0 ? '#t=0.001' : '');
+        if (mode === 'hls') { startHls(at); return; }
+        v.src = mode === 'native' ? nativeUrl() : SRC + (first && SRC.indexOf('#') < 0 ? '#t=0.001' : '');
         /* Explicitly start the browser's media-fetch algorithm now, not only when Play is pressed. */
         try { v.load(); } catch (e) { /* the browser may already be loading it */ }
       }
-      function stale() { return Date.now() - srcAt > LINK_LIFE; }
+      /* only the plain video has a temporary link; the pieces of the adaptive video sit next to the page and never run out */
+      function stale() { return mode === 'mp4' && Date.now() - srcAt > LINK_LIFE; }
       function load() {
         if (loaded || destroyed) return;
         loaded = true;
         v.preload = 'auto';
         try { v.setAttribute('fetchpriority', 'high'); } catch (e) { /* older browsers ignore this hint */ }
         note('preload started');
-        setSrc(true);
+        pickMode(function (m) {
+          if (destroyed || failed) return;
+          mode = m;
+          if (m === 'mp4') { engineGo(); return; }
+          readMaster(function (list) {
+            if (destroyed || failed) return;
+            lvls = list;
+            if (!lvls.length) { mode = 'mp4'; note('no playlist · the plain video plays instead'); }
+            paintQ();
+            engineGo();
+          });
+        });
+      }
+      function engineGo() {
+        if (destroyed || failed) return;
+        note('plays as ' + mode + (lvls.length ? ' · ' + lvls.length + ' sharpnesses' : ''));
+        setSrc(true, 0);
+        srcSet = true;
+        if (playWanted) { playWanted = false; startPlay(); }
+        else if (warmWanted) startSilentWarmup();
+      }
+
+      /* ----- the Quality button: Auto, or one sharpness she picks ----- */
+      function buildChips() {
+        qc.innerHTML = '';
+        var items = [{ bw: -1, name: 'Auto' }], i;
+        for (i = lvls.length - 1; i >= 0; i--) items.push({ bw: lvls[i].bw, name: lvName(lvls[i]) });
+        items.forEach(function (it) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'vp-qi'; b.setAttribute('role', 'radio'); b.setAttribute('data-bw', String(it.bw)); b.textContent = it.name;
+          b.addEventListener('click', function (e) { e.stopPropagation(); chooseQ(it.bw); });
+          qc.appendChild(b);
+        });
+      }
+      function paintQ() {
+        var show = mode !== 'mp4' && lvls.length > 1, l = qLevel(), i, kids;
+        qb.hidden = !show;
+        if (!show) { closeQ(); return; }
+        if (qc.children.length !== lvls.length + 1) buildChips();
+        qb.firstChild.textContent = l ? lvName(l) : 'Auto';
+        qb.setAttribute('aria-label', 'Video quality: ' + (l ? lvName(l) : 'Auto' + (nowH ? ', now ' + nowH + 'p' : '')));
+        kids = qc.children;
+        for (i = 0; i < kids.length; i++) kids[i].setAttribute('aria-checked', String(Number(kids[i].getAttribute('data-bw')) === qSel));
+        qn.textContent = l ? 'Fixed at ' + lvName(l) + '.' : 'Picks the sharpest your connection can carry' + (nowH ? ' (now ' + nowH + 'p).' : '.');
+      }
+      function openQ() {
+        if (menuOpen || qb.hidden) return;
+        menuOpen = true; qp.hidden = false; qb.setAttribute('aria-expanded', 'true');
+        paintQ(); showUI();
+        var cur = qc.querySelector('[aria-checked="true"]');
+        try { if (cur) cur.focus(); } catch (e) { /* a nicety */ }
+      }
+      function closeQ() {
+        if (!menuOpen) return;
+        menuOpen = false; qp.hidden = true; qb.setAttribute('aria-expanded', 'false');
+        showUI();
+      }
+      function chooseQ(bw) {
+        qSel = qMem = bw;
+        closeQ();
+        note('quality · ' + (bw < 0 ? 'auto' : 'fixed at ' + bw));
+        if (mode === 'hls' && hlsObj) {
+          var l = qLevel(), k = l ? hlsIndex(l) : -1;
+          try { hlsObj.currentLevel = k; } catch (e) { /* ignore */ }      /* -1 hands the choice back to the player */
+        } else if (mode === 'native' && srcSet) {
+          if (silentWarmup) stopSilentWarmup();
+          reconnect('quality', v.currentTime > 0 ? v.currentTime : lastTime, true, state === 'playing');
+        }
+        paintQ();
       }
       function isBuffered(t, ahead) {
         var b = v.buffered;
@@ -2131,6 +2412,7 @@ body.pfs .vp-note-landscape { display: block; }
         /* If she presses Play during the hidden warm-up, reset to zero and restore sound first. */
         if (silentWarmup) stopSilentWarmup(true);
         if (!loaded) load();
+        if (!srcSet) { playWanted = true; setWait(true); return; }   /* the stream is still being prepared: play the moment it is ready */
         if (healing) resumePlay = true;
         var p = v.play(); if (p && p.catch) p.catch(onReject);
       }
@@ -2215,6 +2497,7 @@ body.pfs .vp-note-landscape { display: block; }
          restart the count, so a slow connection is left alone. */
       function disarm() { window.clearTimeout(stallTimer); stallTimer = 0; }
       function arm(restart) {
+        if (mode === 'hls') return;   /* hls.js watches its own pieces and retries them; a slow connection must not be mistaken for a lost one */
         if (stallTimer && !restart) return;
         window.clearTimeout(stallTimer); stallTimer = 0;
         if (destroyed || failed || !loadedOnce) return;
@@ -2238,7 +2521,7 @@ body.pfs .vp-note-landscape { display: block; }
         healing = true; waitNet = false;
         note('RECONNECT' + (free ? '' : ' ' + heals) + ' · ' + why + ' · back to ' + at.toFixed(1) + 's' + (resumePlay ? ' and play' : ''));
         if (resumePlay) setWait(true);
-        setSrc(false);
+        setSrc(false, at);
         if (at > 0) { try { v.currentTime = at; } catch (e) { /* set again once the video is known */ } }
         if (resumePlay) { var p = v.play(); if (p && p.catch) p.catch(onReject); }
         arm(true);
@@ -2261,6 +2544,13 @@ body.pfs .vp-note-landscape { display: block; }
         var code = v.error ? v.error.code : 0;
         note('ERROR · code ' + code + (v.error && v.error.message ? ' · ' + v.error.message : ''));
         var offline = window.navigator && window.navigator.onLine === false;
+        /* with hls.js the network trouble is reported by onHlsError; what arrives here is the picture or sound failing to decode:
+           let it try to recover, and then use the plain video */
+        if (mode === 'hls') {
+          if (hlsObj && hlsMedia < 2) { hlsMedia++; hlsErrAt = Date.now(); try { hlsObj.recoverMediaError(); return; } catch (e) { /* on to the plain video */ } }
+          fallbackToMp4('decode error ' + code);
+          return;
+        }
         if (loadedOnce) {   /* it did load, so this is the temporary link running out or the connection dropping: reconnect */
           disarm();
           if (offline) { waitNet = true; setWait(true); note('waiting for the connection'); return; }
@@ -2269,14 +2559,20 @@ body.pfs .vp-note-landscape { display: block; }
             if (wait) { healing = true; window.setTimeout(function () { reconnect('error ' + code); }, wait); } else reconnect('error ' + code);
             return;
           }
+          if (fallbackToMp4('errors')) return;
           fail('error');
           return;
         }
         if (offline) { fail('offline'); return; }
+        if (mode === 'native') {   /* the stream did not start: the main playlist, then the plain video */
+          if (nativeStep < 1 && qSel < 0) { nativeStep = 1; note('trying the main playlist'); setSrc(true, 0); return; }
+          fallbackToMp4('the stream did not start');
+          return;
+        }
         if (code === 2 && tries < 1) { tries++; window.setTimeout(function () { if (!destroyed && !failed) { try { v.load(); } catch (e) { /* ignore */ } } }, 1200); return; }
         fail('error');
       }
-      on(window, 'online', function () { if (waitNet && !destroyed && !failed) { waitNet = false; reconnect('back online', undefined, true); } });
+      on(window, 'online', function () { netBackAt = Date.now(); if (waitNet && !destroyed && !failed) { waitNet = false; reconnect('back online', undefined, true); } });
 
       /* ----- the video's own events ----- */
       v.addEventListener('loadedmetadata', function () {
@@ -2293,6 +2589,7 @@ body.pfs .vp-note-landscape { display: block; }
         if (!dragging) paintTime();
         if (!healing && !v.seeking && v.currentTime > 0) lastTime = v.currentTime;
         if (heals && !healing && !v.paused && Date.now() - healMs > 15000) heals = 0;
+        if ((hlsHeals || hlsMedia) && !v.paused && Date.now() - hlsErrAt > 15000) { hlsHeals = 0; hlsMedia = 0; }
         emit('time', { currentTime: v.currentTime });
       });
       v.addEventListener('progress', function () { paintBuf(); if (stallTimer) arm(true); });
@@ -2321,10 +2618,12 @@ body.pfs .vp-note-landscape { display: block; }
       mute.addEventListener('click', function () { v.muted = !v.muted; if (!v.muted && v.volume === 0) v.volume = 1; paintMute(); });
       ccb.addEventListener('click', function () { if (!ccTrack) return; ccTrack.mode = ccTrack.mode === 'showing' ? 'hidden' : 'showing'; paintCC(); });
       fsb.addEventListener('click', toggleFull);
+      qb.addEventListener('click', function (e) { e.stopPropagation(); if (menuOpen) closeQ(); else openQ(); });
       stage.addEventListener('pointerdown', function () { uiWasOff = vp.getAttribute('data-ui') === 'off'; showUI(); });
       stage.addEventListener('pointermove', function () { if (state === 'playing') showUI(); });
       stage.addEventListener('click', function (e) {
-        if (e.target.closest && e.target.closest('.vp-bar, .vp-fs, .vp-big, .vp-alt-slow')) return;
+        if (e.target.closest && e.target.closest('.vp-bar, .vp-fs, .vp-big, .vp-alt-slow, .vp-qp')) return;
+        if (menuOpen) { closeQ(); return; }
         if (state === 'playing') { if (uiWasOff) { uiWasOff = false; showUI(); } else togglePlay(); }
         else togglePlay();
       });
@@ -2346,6 +2645,7 @@ body.pfs .vp-note-landscape { display: block; }
       vp.addEventListener('keydown', function (e) {
         if (e.altKey || e.ctrlKey || e.metaKey) return;
         var k = e.key, onBtn = e.target.closest && e.target.closest('button, a');
+        if (k === 'Escape' && menuOpen) { closeQ(); try { qb.focus(); } catch (x) { /* a nicety */ } e.preventDefault(); return; }
         if (k === 'Escape' && pseudo) { pfs(false); e.preventDefault(); return; }
         if (k === 'f' || k === 'F') { toggleFull(); e.preventDefault(); return; }
         if (k === 'm' || k === 'M') { v.muted = !v.muted; e.preventDefault(); }
@@ -2385,7 +2685,8 @@ body.pfs .vp-note-landscape { display: block; }
         return 0;
       }
       function startSilentWarmup() {
-        if (destroyed || failed || everPlayed || silentWarmup || warmupStopping || !loaded) return;
+        if (destroyed || failed || everPlayed || silentWarmup || warmupStopping || !loaded || !srcSet) return;
+        if (mode === 'hls') return;   /* hls.js loads a minute ahead by itself, even while paused; the muted warm-up is only for the plain video and Safari */
         if (bufferedFromStart() >= 12) return;
         silentWarmup = true; warmupStartedAt = Date.now(); warmupMutedBefore = v.muted;
         try { v.muted = true; v.currentTime = 0; } catch (e) { /* ignore */ }
@@ -2404,6 +2705,7 @@ body.pfs .vp-note-landscape { display: block; }
       /* Start or refresh the MP4 preload as soon as the final page is reached. */
       function warm() {
         if (destroyed || failed) return;
+        warmWanted = true;
         if (!loaded) load();
         else if (stale() && v.paused && !healing) reconnect('renew preload before it is needed', v.currentTime || 0, true, false);
         startSilentWarmup();
@@ -2411,10 +2713,11 @@ body.pfs .vp-note-landscape { display: block; }
       function destroy() {
         if (silentWarmup) stopSilentWarmup();
         destroyed = true;
-        window.clearTimeout(uiTimer); window.clearTimeout(slowTimer); window.clearTimeout(slowerTimer); window.clearTimeout(stallTimer);
+        window.clearTimeout(uiTimer); window.clearTimeout(slowTimer); window.clearTimeout(slowerTimer); window.clearTimeout(stallTimer); window.clearTimeout(hlsBadTimer);
         if (inFull()) exitFull();
         offs.forEach(function (f) { f(); }); offs = [];
         document.body.classList.remove('pfs');
+        if (hlsObj) { try { hlsObj.destroy(); } catch (e) { /* ignore */ } hlsObj = null; }
         try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* ignore */ }
       }
       box.__vp = {
@@ -2467,6 +2770,8 @@ body.pfs .vp-note-landscape { display: block; }
       }
       applyPoster();
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyPoster);
+      /* fetch the streaming library while the envelope is still playing, so it is ready by the time the video is first asked for */
+      if (HLS && HLS_LIB && !isApple()) window.setTimeout(function () { if (!destroyed && !window.Hls) loadHlsLib(function () { /* ready for later */ }); }, 2500);
       return box.__vp;
     }
 
@@ -3772,7 +4077,8 @@ body.pfs .vp-note-landscape { display: block; }
         if (hinted) return;
         hinted = true;
         try {
-          var u = new URL((CONFIG.video && CONFIG.video.src) || '', window.location.href), hosts = [];
+          /* the adaptive video sits next to the page, so there is no other host to greet early; only the plain video lives elsewhere */
+          var u = new URL((CONFIG.video && !CONFIG.video.hls && CONFIG.video.src) || '', window.location.href), hosts = [];
           if (/^https?:$/.test(u.protocol) && u.origin !== window.location.origin) hosts.push(u.origin);
           if (u.hostname === 'github.com') hosts.push('https://release-assets.githubusercontent.com');
           hosts.forEach(function (h) { var l = document.createElement('link'); l.rel = 'preconnect'; l.href = h; document.head.appendChild(l); });
